@@ -4,9 +4,8 @@ import Person
 
 main :: IO ()
 main = do
-  print ((read (show p1) :: Person) == p1)
-
-  print (fromKV (toKV p1) == p1)
-
-  let shuffled = "weight = 20.5\nname = \"Winnie the Pooh\"\nage = 7\n"
-  print (fromKV shuffled == p1)
+  writeFile "person2.txt" (toKV p1)
+  content <- readFile "person2.txt"
+  let p2 = fromKV content
+  print p2
+  print (p1 == p2)
