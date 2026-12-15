@@ -1,9 +1,7 @@
 module Main where
-
-import Text.Regex.PCRE
+import TextTasks
 
 main :: IO ()
 main = do
-  html <- readFile "L1.html"
-  let matches = html =~ "<a[^>]*href=\"(https://[^\"]+)\"" :: [[String]]
-  writeFile "urls.txt" (unlines [url | [_, url] <- matches])
+  html <- readUtf8 "L1.html"
+  writeFile "urls.txt" (unlines (extractUrls html))

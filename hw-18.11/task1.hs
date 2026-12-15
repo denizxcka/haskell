@@ -1,6 +1,7 @@
 module Main where
+import TextTasks
 
 main :: IO ()
 main = do
-  html <- readFile "L1.html"
-  print (length (filter (== '<') html))
+  html <- readUtf8 "L1.html"
+  print (countLt html)
