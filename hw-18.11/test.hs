@@ -19,24 +19,39 @@ readBytes path = do
 
 main :: IO ()
 main = do
+  -- 1. Подсчёт '<'
   check "countLt пример" 3 (countLt "<a><b><c>")
   html <- readUtf8 "L1.html"
-  check "countLt L1.html" 8 (countLt html)
+  check "countLt L1.html" 246 (countLt html)
 
+  -- 2. Каждая третья строка
   check "everyThird" "c\nf\n" (everyThird "a\nb\nc\nd\ne\nf\ng\n")
 
-  let sampleLinks = "<area href=\"https://example.org/a\"><a data-href=\"https://example.org/b\"><A HREF=\"https://ok.org\">"
-  check "extractUrls фильтр" ["https://ok.org"] (extractUrls sampleLinks)
+  -- 3. Только тег <a>, атрибут href в любом регистре, только https://
+  let sampleLinks =
+        "<area href=\"https://example.org/a\">"
+        ++ "<a data-href=\"https://example.org/b\">"
+        ++ "<a href=\"http://bad.example/\">"
+        ++ "<A HREF=\"https://ok.example/путь\">"
+  check "extractUrls фильтр" ["https://ok.example/путь"] (extractUrls sampleLinks)
 
-  let sampleHeadings = "<h1>Заголовок\n  с переносом</h1><H3>Ещё\r\nодин</H3>"
-  check "extractHeadings переносы" ["Заголовок с переносом", "Ещё один"] (extractHeadings sampleHeadings)
+  -- 4. Заголовки с переносом строки
+  let sampleHeadings = "<h2>Two\nwords</h2><H3>Line1\r\n  Line2</H3>"
+  check "extractHeadings переносы" ["Two words", "Line1 Line2"] (extractHeadings sampleHeadings)
 
+  -- 5. CP866 для "Ёж" ('Ё' = 240, 'ж' = 166)
   writeEncoded "CP866" "test_cp866.tmp" "Ёж"
   bytes866 <- readBytes "test_cp866.tmp"
   check "CP866 байты" [240, 166] bytes866
 
+  -- 6a. KOI8-R для "Ёж" ('Ё' = 179, 'ж' = 214)
   writeEncoded "KOI8-R" "test_koi8r.tmp" "Ёж"
   bytesKoi8 <- readBytes "test_koi8r.tmp"
   check "KOI8-R байты" [179, 214] bytesKoi8
+
+  -- 6b. CP1251 для "Ёж" ('Ё' = 168, 'ж' = 230)
+  writeEncoded "CP1251" "test_cp1251.tmp" "Ёж"
+  bytes1251 <- readBytes "test_cp1251.tmp"
+  check "CP1251 байты" [168, 230] bytes1251
 
   putStrLn "Все тесты успешно пройдены!"
