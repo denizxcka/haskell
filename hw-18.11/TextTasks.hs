@@ -18,19 +18,17 @@ countLt = length . filter (== '<')
 everyThird :: String -> String
 everyThird s = unlines [x | (i, x) <- zip [1..] (lines s), i `mod` 3 == 0]
 
--- Вспомогательная: проверяет, начинается ли строка с префикса без учёта регистра
+-- Проверка префикса без учёта регистра
 startsWithCI :: String -> String -> Bool
 startsWithCI prefix s = map toLower prefix `isPrefixOf` map toLower s
 
 -- 3. Только HTTPS URL из тега <a> с атрибутом href (в любом регистре)
 extractUrls :: String -> [String]
 extractUrls [] = []
-extractUrls s@('<':rest)
-  | startsWithCI "<a" s && not (null rest) && isSpace (head (drop 1 s)) =
-      let (tag, after) = break (== '>') (drop 2 s)
-          urls = findHref tag
-      in urls ++ extractUrls (drop 1 after)
-  | otherwise = extractUrls rest
+extractUrls ('<':a:sp:rest)
+  | toLower a == 'a' && isSpace sp =
+      let (tag, after) = break (== '>') rest
+      in findHref tag ++ extractUrls (drop 1 after)
   where
     findHref [] = []
     findHref t@(c:cs)
@@ -44,21 +42,23 @@ extractUrls (_:xs) = extractUrls xs
 -- 4. Заголовки h1-h6 (включая многострочные)
 extractHeadings :: String -> [String]
 extractHeadings [] = []
-extractHeadings s@('<':c1:c2:rest)
-  | toLower c1 == 'h' && isDigit c2 && c2 >= '1' && c2 <= '6'
-    && (null rest || isSpace (head rest) || head rest == '>') =
+extractHeadings ('<':h:lvl:rest)
+  | toLower h == 'h' && isDigit lvl && lvl >= '1' && lvl <= '6'
+    && isTagEnd rest =
       let afterOpen = drop 1 (dropWhile (/= '>') rest)
-          (body, afterClose) = takeUntilClose c2 afterOpen
+          (body, afterClose) = takeUntilClose lvl afterOpen
       in unwords (words body) : extractHeadings afterClose
-  | otherwise = extractHeadings (c1:c2:rest)
   where
-    closeTag lvl = "</h" ++ [lvl] ++ ">"
+    isTagEnd [] = True
+    isTagEnd (c:_) = isSpace c || c == '>'
+
+    closeTag c = "</h" ++ [c] ++ ">"
     takeUntilClose _ [] = ("", "")
-    takeUntilClose lvl xs
-      | startsWithCI (closeTag lvl) xs = ("", drop 5 xs)
+    takeUntilClose c xs@(x:restXs)
+      | startsWithCI (closeTag c) xs = ("", drop 5 xs)
       | otherwise =
-          let (b, r) = takeUntilClose lvl (tail xs)
-          in (head xs : b, r)
+          let (b, r) = takeUntilClose c restXs
+          in (x : b, r)
 extractHeadings (_:xs) = extractHeadings xs
 
 -- 5 и 6. Запись в кодировке ("CP866", "KOI8-R" или "CP1251")
