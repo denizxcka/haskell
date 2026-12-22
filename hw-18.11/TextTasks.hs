@@ -1,5 +1,6 @@
 module TextTasks where
 
+import Control.Exception (SomeException, try)
 import Data.Char (isDigit, isSpace, toLower)
 import Data.List (isPrefixOf)
 import System.IO
@@ -61,11 +62,18 @@ extractHeadings ('<':h:lvl:rest)
           in (x : b, r)
 extractHeadings (_:xs) = extractHeadings xs
 
--- 5 и 6. Запись в кодировке ("CP866", "KOI8-R" или "CP1251")
+-- 5 и 6. Запись в кодировке ("CP866", "KOI8-R" / "CP20866" или "CP1251")
 writeEncoded :: String -> FilePath -> String -> IO ()
 writeEncoded encName path s = do
-  enc <- mkTextEncoding encName
+  enc <- getEncoding encName
   h <- openFile path WriteMode
   hSetEncoding h enc
   hPutStr h s
   hClose h
+  where
+    getEncoding "KOI8-R" = do
+      res <- try (mkTextEncoding "KOI8-R") :: IO (Either SomeException TextEncoding)
+      case res of
+        Right e -> return e
+        Left _  -> mkTextEncoding "CP20866"
+    getEncoding name = mkTextEncoding name
