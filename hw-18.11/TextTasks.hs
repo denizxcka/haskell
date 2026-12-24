@@ -1,9 +1,8 @@
 module TextTasks where
 
 import Control.Exception (SomeException, try)
-import Data.Char (isDigit, isSpace, toLower)
-import Data.List (isPrefixOf)
 import System.IO
+import Text.Regex.PCRE ((=~))
 
 readUtf8 :: FilePath -> IO String
 readUtf8 path = do
@@ -19,48 +18,25 @@ countLt = length . filter (== '<')
 everyThird :: String -> String
 everyThird s = unlines [x | (i, x) <- zip [1..] (lines s), i `mod` 3 == 0]
 
--- Проверка префикса без учёта регистра
-startsWithCI :: String -> String -> Bool
-startsWithCI prefix s = map toLower prefix `isPrefixOf` map toLower s
-
--- 3. Только HTTPS URL из тега <a> с атрибутом href (в любом регистре)
+-- 3. Только HTTPS URL из тега <a> с атрибутом href (регулярное выражение PCRE)
 extractUrls :: String -> [String]
-extractUrls [] = []
-extractUrls ('<':a:sp:rest)
-  | toLower a == 'a' && isSpace sp =
-      let (tag, after) = break (== '>') rest
-      in findHref tag ++ extractUrls (drop 1 after)
-  where
-    findHref [] = []
-    findHref t@(c:cs)
-      | isSpace c = findHref (dropWhile isSpace cs)
-      | startsWithCI "href=\"" t =
-          let val = takeWhile (/= '"') (drop 6 t)
-          in [val | startsWithCI "https://" val]
-      | otherwise = findHref (dropWhile (not . isSpace) cs)
-extractUrls (_:xs) = extractUrls xs
+extractUrls "" = []
+extractUrls s =
+  let pat = "(?i)<a\\b[^>]*\\s+href=\"(https://[^\"]*)\""
+      (_, m, rest, gs) = s =~ pat :: (String, String, String, [String])
+  in case gs of
+       (url:_) | not (null m) -> url : extractUrls rest
+       _                      -> []
 
--- 4. Заголовки h1-h6 (включая многострочные)
+-- 4. Заголовки h1-h6 (включая многострочные и только закрытые теги)
 extractHeadings :: String -> [String]
-extractHeadings [] = []
-extractHeadings ('<':h:lvl:rest)
-  | toLower h == 'h' && isDigit lvl && lvl >= '1' && lvl <= '6'
-    && isTagEnd rest =
-      let afterOpen = drop 1 (dropWhile (/= '>') rest)
-          (body, afterClose) = takeUntilClose lvl afterOpen
-      in unwords (words body) : extractHeadings afterClose
-  where
-    isTagEnd [] = True
-    isTagEnd (c:_) = isSpace c || c == '>'
-
-    closeTag c = "</h" ++ [c] ++ ">"
-    takeUntilClose _ [] = ("", "")
-    takeUntilClose c xs@(x:restXs)
-      | startsWithCI (closeTag c) xs = ("", drop 5 xs)
-      | otherwise =
-          let (b, r) = takeUntilClose c restXs
-          in (x : b, r)
-extractHeadings (_:xs) = extractHeadings xs
+extractHeadings "" = []
+extractHeadings s =
+  let pat = "(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>"
+      (_, m, rest, gs) = s =~ pat :: (String, String, String, [String])
+  in case gs of
+       (_:body:_) | not (null m) -> unwords (words body) : extractHeadings rest
+       _                         -> []
 
 -- 5 и 6. Запись в кодировке ("CP866", "KOI8-R" / "CP20866" или "CP1251")
 writeEncoded :: String -> FilePath -> String -> IO ()

@@ -35,8 +35,8 @@ main = do
         ++ "<A HREF=\"https://ok.example/путь\">"
   check "extractUrls фильтр" ["https://ok.example/путь"] (extractUrls sampleLinks)
 
-  -- 4. Заголовки с переносом строки
-  let sampleHeadings = "<h2>Two\nwords</h2><H3>Line1\r\n  Line2</H3>"
+  -- 4. Заголовки с переносом строки и игнорированием незакрытого тега
+  let sampleHeadings = "<h2>Two\nwords</h2><H3>Line1\r\n  Line2</H3><h2>Unclosed"
   check "extractHeadings переносы" ["Two words", "Line1 Line2"] (extractHeadings sampleHeadings)
 
   -- 5. CP866 для "Ёж" ('Ё' = 240, 'ж' = 166)
