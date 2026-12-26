@@ -27,17 +27,22 @@ main = do
   -- 2. Каждая третья строка
   check "everyThird" "c\nf\n" (everyThird "a\nb\nc\nd\ne\nf\ng\n")
 
-  -- 3. Только тег <a>, атрибут href в любом регистре, только https://
+  -- 3. Только тег <a>, атрибут href в любом регистре, только https://, кириллица и несколько ссылок
   let sampleLinks =
         "<area href=\"https://example.org/a\">"
         ++ "<a data-href=\"https://example.org/b\">"
         ++ "<a href=\"http://bad.example/\">"
-        ++ "<A HREF=\"https://ok.example/путь\">"
-  check "extractUrls фильтр" ["https://ok.example/путь"] (extractUrls sampleLinks)
+        ++ "<A HREF=\"https://ok.example/путь\">ссылка1</a>"
+        ++ "<a href=\"https://second.example/мир\">ссылка2</a>"
+  check "extractUrls фильтр и кириллица"
+    ["https://ok.example/путь", "https://second.example/мир"]
+    (extractUrls sampleLinks)
 
-  -- 4. Заголовки с переносом строки и игнорированием незакрытого тега
-  let sampleHeadings = "<h2>Two\nwords</h2><H3>Line1\r\n  Line2</H3><h2>Unclosed"
-  check "extractHeadings переносы" ["Two words", "Line1 Line2"] (extractHeadings sampleHeadings)
+  -- 4. Заголовки с переносом строки, кириллицей и игнорированием незакрытого тега
+  let sampleHeadings = "<h2>Привет\nмир</h2><h3>Второй</h3><h2>Unclosed"
+  check "extractHeadings переносы и кириллица"
+    ["Привет мир", "Второй"]
+    (extractHeadings sampleHeadings)
 
   -- 5. CP866 для "Ёж" ('Ё' = 240, 'ж' = 166)
   writeEncoded "CP866" "test_cp866.tmp" "Ёж"

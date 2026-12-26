@@ -18,25 +18,19 @@ countLt = length . filter (== '<')
 everyThird :: String -> String
 everyThird s = unlines [x | (i, x) <- zip [1..] (lines s), i `mod` 3 == 0]
 
--- 3. Только HTTPS URL из тега <a> с атрибутом href (регулярное выражение PCRE)
+-- 3. Только HTTPS URL из тега <a> с атрибутом href (PCRE)
 extractUrls :: String -> [String]
-extractUrls "" = []
 extractUrls s =
   let pat = "(?i)<a\\b[^>]*\\s+href=\"(https://[^\"]*)\""
-      (_, m, rest, gs) = s =~ pat :: (String, String, String, [String])
-  in case gs of
-       (url:_) | not (null m) -> url : extractUrls rest
-       _                      -> []
+      matches = s =~ pat :: [[String]]
+  in [url | (_:url:_) <- matches]
 
--- 4. Заголовки h1-h6 (включая многострочные и только закрытые теги)
+-- 4. Заголовки h1-h6 (многострочные, только закрытые, PCRE)
 extractHeadings :: String -> [String]
-extractHeadings "" = []
 extractHeadings s =
   let pat = "(?is)<h([1-6])\\b[^>]*>(.*?)</h\\1>"
-      (_, m, rest, gs) = s =~ pat :: (String, String, String, [String])
-  in case gs of
-       (_:body:_) | not (null m) -> unwords (words body) : extractHeadings rest
-       _                         -> []
+      matches = s =~ pat :: [[String]]
+  in [unwords (words body) | (_:_:body:_) <- matches]
 
 -- 5 и 6. Запись в кодировке ("CP866", "KOI8-R" / "CP20866" или "CP1251")
 writeEncoded :: String -> FilePath -> String -> IO ()
